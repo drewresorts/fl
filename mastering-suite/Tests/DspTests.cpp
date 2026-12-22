@@ -97,7 +97,7 @@ double samplePeakDb (const Audio& a, size_t from = 0)
 /** Reference true peak: 16x, 192-tap Blackman-windowed sinc, unrelated to the plugin's own filter. */
 double truePeakDb (const Audio& a)
 {
-    constexpr int half = 96, factor = 16;
+    static constexpr int half = 96, factor = 16;
     static const auto table = []
     {
         std::vector<std::array<double, 2 * half>> t (factor);
