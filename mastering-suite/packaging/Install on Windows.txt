@@ -1,0 +1,11 @@
+KWAD MASTER FOR WINDOWS (64-bit)
+
+1. Close FL Studio.
+2. Copy the whole "Kwad Master.vst3" folder to
+       C:\Program Files\Common Files\VST3
+3. Open FL Studio. Go to Options > Manage plugins and click "Find installed plugins".
+4. Open the Mixer (F9) and click the Master track.
+5. Click the arrow on an empty effect slot on the right and choose
+   Kwad Master. Put it in the last slot you use, so it is the final step.
+
+The plug-in is not code-signed, so Windows may warn you about it.

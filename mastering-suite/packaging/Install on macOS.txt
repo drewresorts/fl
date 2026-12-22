@@ -1,0 +1,15 @@
+KWAD MASTER FOR macOS 11 OR LATER (Apple silicon and Intel)
+
+1. Close FL Studio.
+2. In Finder choose Go > Go to Folder, and copy
+       Kwad Master.vst3        to   ~/Library/Audio/Plug-Ins/VST3
+       Kwad Master.component   to   ~/Library/Audio/Plug-Ins/Components   (Logic, GarageBand)
+   FL Studio only needs the .vst3.
+3. The plug-in is not notarised by Apple, so macOS blocks it after a download.
+   To allow it, open Terminal and run:
+       xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/"Kwad Master.vst3"
+       xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/"Kwad Master.component"
+4. Open FL Studio. Go to Options > Manage plugins and click "Find installed plugins".
+5. Open the Mixer (F9) and click the Master track.
+6. Click the arrow on an empty effect slot on the right and choose
+   Kwad Master. Put it in the last slot you use, so it is the final step.

@@ -1,0 +1,107 @@
+name: Mastering suite
+
+# Builds the Kwad Master plug-in for Windows and macOS, tests it, and attaches
+# the installable files to the run. Pushing a tag such as kwad-master-v1.0.0
+# also publishes them as a GitHub release.
+
+on:
+  push:
+    branches: [main]
+    tags: ["kwad-master-v*"]
+    paths: ["mastering-suite/**", ".github/workflows/mastering-suite.yml"]
+  pull_request:
+    paths: ["mastering-suite/**", ".github/workflows/mastering-suite.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mastering-suite-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-latest }
+          - { name: macOS, os: macos-latest }
+    defaults:
+      run:
+        shell: bash
+        working-directory: mastering-suite
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Validate the VST3
+        run: |
+          curl -sSfL -o pluginval.zip "https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_${{ matrix.name }}.zip"
+          if [ "${{ matrix.name }}" = Windows ]; then
+            7z x pluginval.zip > /dev/null
+            tool=./pluginval.exe
+          else
+            unzip -q pluginval.zip
+            tool=./pluginval.app/Contents/MacOS/pluginval
+          fi
+          "$tool" --strictness-level 10 --timeout-ms 300000 --validate-in-process \
+                  --validate "$PWD/build/KwadMaster_artefacts/Release/VST3/Kwad Master.vst3"
+
+      - name: Validate the Audio Unit
+        if: matrix.name == 'macOS'
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "build/KwadMaster_artefacts/Release/AU/Kwad Master.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          auval -v aufx Kwmr Kwad
+
+      - name: Package
+        run: |
+          mkdir -p dist
+          cp -R "build/KwadMaster_artefacts/Release/VST3/Kwad Master.vst3" dist/
+          cp LICENSE.txt dist/
+          cp "packaging/Install on ${{ matrix.name }}.txt" dist/
+          if [ "${{ matrix.name }}" = macOS ]; then
+            cp -R "build/KwadMaster_artefacts/Release/AU/Kwad Master.component" dist/
+            for bundle in dist/*.vst3 dist/*.component; do
+              codesign --force --deep --sign - "$bundle"
+              codesign --verify --deep --strict "$bundle"
+            done
+            # An artifact upload drops the executable bit, so wrap the bundles first.
+            (cd dist && zip -qry "../Kwad-Master-macOS.zip" .)
+          else
+            (cd dist && 7z a -tzip "../Kwad-Master-Windows.zip" . > /dev/null)
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Kwad-Master-${{ matrix.name }}
+          path: mastering-suite/Kwad-Master-${{ matrix.name }}.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/kwad-master-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Kwad Master ${GITHUB_REF_NAME#kwad-master-v}" --generate-notes Kwad-Master-*.zip
+        env:
+          GH_TOKEN: ${{ github.token }}
