@@ -21,3 +21,6 @@ game.html
 README.md
 LICENSE.md
 release-notes.md
+
+# The Kwad Master audio plug-in lives in this repo but has nothing to do with the theme.
+mastering-suite/*
