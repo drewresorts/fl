@@ -60,7 +60,7 @@ Good to know:
 - **Solo** and **Gain match** are listening aids and are ignored when the host
   reports an offline export.
 - Leave **dither** off if you export 32-bit float or use FL Studio's own.
-- Latency is constant (about 7 ms, compensated by the host), so switching
+- Latency is constant (about 6 ms, compensated by the host), so switching
   modules never shifts the timing.
 - Preset thresholds assume the mix peaks around -6 dB. Use **Input > Trim**.
 
